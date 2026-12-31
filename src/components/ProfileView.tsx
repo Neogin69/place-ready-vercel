@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Award, CheckCircle2, ChevronDown, LogOut, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { Award, CheckCircle2, ChevronDown, LogOut, Sparkles, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useGsapPage } from '../lib/useGsapMotion';
 import {
@@ -15,6 +15,9 @@ import {
 import { mapAuthError, useAuth } from '../context/AuthContext';
 import { BRANCH_OPTIONS, type PredictionRecord } from '../lib/types';
 import { validateProfileInput } from '../lib/validation';
+import { saveUserMascotId } from '../lib/mascots';
+import { MascotAvatar, dispatchMascotChange, useUserMascot } from './MascotAvatar';
+import { MascotPickerModal } from './MascotPickerModal';
 import { CardSkeleton } from './Skeletons';
 
 interface ProfileViewProps {
@@ -23,13 +26,6 @@ interface ProfileViewProps {
   historyError: string;
   onUseSavedInputs: () => void;
   onLoggedOut: () => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'PR';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function ProfileView({
@@ -54,6 +50,15 @@ export function ProfileView({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const { mascotId, mascot, setMascotId } = useUserMascot(user?.uid);
+
+  const handleMascotSelect = (nextId: string) => {
+    if (!user?.uid) return;
+    saveUserMascotId(user.uid, nextId);
+    setMascotId(nextId);
+    dispatchMascotChange(user.uid, nextId);
+  };
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
   );
@@ -144,13 +149,26 @@ export function ProfileView({
       <section data-gsap="hero" data-gsap-hover="card" className="glass-card rounded-[24px] p-6 sm:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-2xl bg-[#2563EB] dark:bg-[#0D9488] text-white flex items-center justify-center text-xl font-bold shrink-0">
-              {getInitials(profile?.name ?? user?.email ?? '')}
-            </div>
+            <MascotAvatar
+              mascotId={mascotId}
+              size="lg"
+              editable
+              onEdit={() => setPickerOpen(true)}
+            />
             <div className="min-w-0">
-              <h1 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
-                {profile?.name || 'Student profile'}
-              </h1>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
+                  {profile?.name || 'Student profile'}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#2563EB]/10 dark:bg-[#2DD4BF]/12 text-[#2563EB] dark:text-[#2DD4BF] hover:bg-[#2563EB]/18 dark:hover:bg-[#2DD4BF]/20 transition-colors cursor-pointer shrink-0"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>{mascot.name} · Change</span>
+                </button>
+              </div>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate mt-0.5">
                 {user?.email}
                 {profile ? ` · ${profile.college} · ${profile.branch} · ${profile.graduationYear}` : ''}
@@ -526,6 +544,13 @@ export function ProfileView({
           )}
         </section>
       </div>
+
+      <MascotPickerModal
+        open={pickerOpen}
+        currentMascotId={mascotId}
+        onSelect={handleMascotSelect}
+        onClose={() => setPickerOpen(false)}
+      />
     </main>
   );
 }

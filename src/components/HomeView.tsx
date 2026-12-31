@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useGsapPage } from '../lib/useGsapMotion';
+import { MascotAvatar, useUserMascot } from './MascotAvatar';
 import {
   getBandFromProbability,
   getSkillLabel,
@@ -97,6 +98,7 @@ export function HomeView({
 }: HomeViewProps) {
   const rootRef = useRef<HTMLElement>(null);
   useGsapPage(rootRef, []);
+  const { mascotId } = useUserMascot(userId);
   const storageKey = `placeready-prep-${userId}`;
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
     try {
@@ -174,9 +176,17 @@ export function HomeView({
               <span className="tabular-nums">Class of {profile.graduationYear}</span>
             </div>
 
-            <h1 className="text-[clamp(1.85rem,3.6vw,2.75rem)] font-bold tracking-[-0.03em] leading-[1.1] text-slate-900 dark:text-white">
-              {getGreeting()}, {firstName}.
-            </h1>
+            <div className="flex items-center gap-4">
+              <MascotAvatar
+                mascotId={mascotId}
+                size="md"
+                editable
+                onEdit={onOpenProfile}
+              />
+              <h1 className="text-[clamp(1.85rem,3.6vw,2.75rem)] font-bold tracking-[-0.03em] leading-[1.1] text-slate-900 dark:text-white">
+                {getGreeting()}, {firstName}.
+              </h1>
+            </div>
             <p className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
               {activeProb !== null
                 ? 'Your readiness hub tracks your latest estimate, saved academics, and 90-day preparation progress in one place.'
